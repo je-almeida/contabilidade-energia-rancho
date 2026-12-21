@@ -76,6 +76,14 @@ export async function login(username: string, password: string): Promise<boolean
 
 export async function logout() { (await cookies()).delete(COOKIE); }
 
+export async function changePassword(userId: string, currentPassword: string, nextPassword: string): Promise<void> {
+  const resident = await db.residents.get(userId);
+  if (!resident || !verifyPassword(currentPassword, resident.passwordHash)) {
+    throw new Error("A senha atual está incorreta.");
+  }
+  await db.residents.update(userId, { passwordHash: hashPassword(nextPassword), updatedAt: nowIso() });
+}
+
 export async function auth(): Promise<AuthUser | null> {
   return decode((await cookies()).get(COOKIE)?.value);
 }

@@ -11,6 +11,7 @@ const NAV = [
   { href: "/historico", label: "Histórico", icon: ClockIcon },
   { href: "/moradores", label: "Moradores", icon: PeopleIcon },
   { href: "/morador", label: "Área do morador", icon: ResidentIcon },
+  { href: "/minha-conta", label: "Minha conta", icon: AccountIcon },
   { href: "/configuracoes", label: "Configurações", icon: GearIcon },
 ];
 
@@ -19,12 +20,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [property, setProperty] = useState("Controle de energia e água");
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  const [userName, setUserName] = useState("");
 
   useEffect(() => {
     let active = true;
     void currentUser().then((user) => {
       if (!active) return;
       setIsAdmin(user.isAdmin);
+      setUserName(user.name);
       if (user.isAdmin) void ensureSettings().then((s) => { if (active) setProperty(s.propertyName); });
     }).catch(() => undefined);
     return () => {
@@ -32,7 +35,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const visibleNav = isAdmin === false ? NAV.filter((item) => item.href === "/morador") : NAV;
+  const visibleNav = isAdmin === false ? NAV.filter((item) => item.href === "/morador" || item.href === "/minha-conta") : NAV;
 
   useEffect(() => {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
@@ -46,7 +49,18 @@ export function AppShell({ children }: { children: ReactNode }) {
           <p className="eyebrow">Energia e água</p>
           <h1>{property}</h1>
         </div>
-        <button className="btn ghost" type="button" onClick={() => void logout().then(() => router.replace("/login"))}>Sair</button>
+        <div className="topbar-user">
+          <span className="topbar-user-name">{userName}</span>
+          <button
+            className="btn ghost"
+            type="button"
+            onClick={() => {
+              if (window.confirm("Tem certeza que quer sair?")) {
+                void logout().then(() => router.replace("/login"));
+              }
+            }}
+          >Sair</button>
+        </div>
       </header>
       <div className={`shell-body${isAdmin === false ? " resident-shell" : ""}`}>
         <nav className="sidenav" aria-label="Principal">
@@ -96,6 +110,14 @@ function ResidentIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path fill="currentColor" d="M12 3 2 11h3v9h14v-9h3L12 3Zm0 5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5Zm-5 9c0-2.2 2.3-3.4 5-3.4s5 1.2 5 3.4H7Z" />
+    </svg>
+  );
+}
+
+function AccountIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="currentColor" d="M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0 10c4.2 0 7.5 2.1 7.5 5v2h-15v-2c0-2.9 3.3-5 7.5-5Z" />
     </svg>
   );
 }

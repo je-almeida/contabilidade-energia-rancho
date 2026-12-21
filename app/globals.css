@@ -45,6 +45,10 @@ body {
   background: linear-gradient(180deg, #0f766e 0%, #115e59 100%);
   color: white;
   padding: 14px 18px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 
 .topbar h1 {
@@ -59,6 +63,27 @@ body {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   opacity: 0.8;
+}
+
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.topbar-user-name {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.topbar .btn.ghost {
+  border-color: rgba(255, 255, 255, 0.35);
+  color: white;
 }
 
 .shell-body {

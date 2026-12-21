@@ -5,7 +5,7 @@ import * as residents from "./repositories/residents";
 import * as settings from "./repositories/settings";
 import { exportBackup, restoreBackup } from "./backup";
 import { loadDemoData, removeDemoData } from "./demo";
-import { requireAdmin, requireAuth, hashPassword, login as loginUser, logout as logoutUser, type AuthUser } from "./auth";
+import { requireAdmin, requireAuth, hashPassword, login as loginUser, logout as logoutUser, changePassword, type AuthUser } from "./auth";
 
 const operations = {
   listCompetencies: periods.listCompetencies,
@@ -73,3 +73,8 @@ export async function executeAction(name: keyof ActionMap, args: unknown[]) {
 export async function loginAction(username: string, password: string) { return loginUser(username, password); }
 export async function logoutAction() { return logoutUser(); }
 export async function currentUserAction() { return requireAuth(); }
+export async function changeOwnPasswordAction(currentPassword: string, nextPassword: string, confirmation: string) {
+  const user = await requireAuth();
+  if (nextPassword !== confirmation) throw new Error("A confirmação da nova senha não confere.");
+  await changePassword(user.id, currentPassword, nextPassword);
+}

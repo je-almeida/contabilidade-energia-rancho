@@ -1,4 +1,4 @@
-import { executeAction, loginAction, logoutAction, currentUserAction, type ActionMap } from "./actions";
+import { executeAction, loginAction, logoutAction, currentUserAction, changeOwnPasswordAction, type ActionMap } from "./actions";
 import type { BackupPayload } from "./types";
 
 function bindAction<K extends keyof ActionMap>(name: K) {
@@ -43,6 +43,9 @@ export const resetResidentPassword = bindAction("resetResidentPassword");
 export async function login(username: string, password: string) { return loginAction(username, password); }
 export async function logout() { return logoutAction(); }
 export async function currentUser() { return currentUserAction(); }
+export async function changeOwnPassword(currentPassword: string, nextPassword: string, confirmation: string) {
+  return changeOwnPasswordAction(currentPassword, nextPassword, confirmation);
+}
 
 export function summarizeBackup(data: BackupPayload): string {
   return [
