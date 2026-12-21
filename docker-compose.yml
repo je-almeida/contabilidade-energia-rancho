@@ -1,6 +1,9 @@
 services:
   app:
-    build: .
+    build:
+      context: .
+      args:
+        DATABASE_URL: "${DATABASE_URL:?Defina DATABASE_URL no arquivo .env}"
     ports:
       - "5000:5000"
     environment:
