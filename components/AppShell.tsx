@@ -10,6 +10,7 @@ const NAV = [
   { href: "/lancamento", label: "Lançamento mensal", icon: PlusIcon },
   { href: "/historico", label: "Histórico", icon: ClockIcon },
   { href: "/moradores", label: "Moradores", icon: PeopleIcon },
+  { href: "/morador", label: "Área do morador", icon: ResidentIcon },
   { href: "/configuracoes", label: "Configurações", icon: GearIcon },
 ];
 
@@ -46,7 +47,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             const active =
               item.href === "/"
                 ? pathname === "/"
-                : pathname.startsWith(item.href);
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <Link
                 key={item.href}
@@ -66,7 +67,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           const active =
             item.href === "/"
               ? pathname === "/"
-              : pathname.startsWith(item.href);
+              : pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (
             <Link
               key={item.href}
@@ -80,6 +81,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         })}
       </nav>
     </div>
+  );
+}
+
+function ResidentIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="currentColor" d="M12 3 2 11h3v9h14v-9h3L12 3Zm0 5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5Zm-5 9c0-2.2 2.3-3.4 5-3.4s5 1.2 5 3.4H7Z" />
+    </svg>
   );
 }
 

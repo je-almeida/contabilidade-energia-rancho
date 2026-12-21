@@ -173,6 +173,21 @@ export interface SavePeriodInput {
 }
 
 export async function savePeriod(input: SavePeriodInput): Promise<string> {
+  let savedId = "";
+  await db.transaction(async () => {
+    if (input.id) await db.lockCompetency(input.id);
+    const existingReadings = input.id ? await getReadings(input.id) : [];
+    const omitted = existingReadings.filter((r) => !input.residents.some((item) => item.residentId === r.residentId));
+    savedId = await savePeriodInTransaction({ ...input, residents: [
+      ...input.residents,
+      ...omitted.map((r) => ({ residentId: r.residentId, energyCurrent: r.energyCurrent,
+        waterCurrent: r.waterCurrent, adjustmentCents: r.adjustmentCents })),
+    ] });
+  });
+  return savedId;
+}
+
+async function savePeriodInTransaction(input: SavePeriodInput): Promise<string> {
   const duplicate = await findCompetencyByMonth(input.year, input.month);
   if (duplicate && duplicate.id !== input.id) {
     throw new DomainError("Já existe uma competência para este mês/ano.");
@@ -270,21 +285,100 @@ export async function savePeriod(input: SavePeriodInput): Promise<string> {
   return id;
 }
 
-export async function closePeriod(id: string): Promise<void> {
-  const c = await requireOpen(id);
-  const snapshot = await getSnapshot(id);
-  if (!snapshot || snapshot.rateKwh === null || snapshot.rateM3 === null) {
-    throw new DomainError(
-      "Não é possível fechar enquanto o cálculo não puder ser realizado.",
-    );
+export function currentCompetencyMonth(): { year: number; month: number } {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Sao_Paulo", year: "numeric", month: "numeric",
+  }).formatToParts(new Date());
+  return {
+    year: Number(parts.find((p) => p.type === "year")?.value),
+    month: Number(parts.find((p) => p.type === "month")?.value),
+  };
+}
+
+export async function residentPeriodView(residentId: string) {
+  const resident = await db.residents.get(residentId);
+  if (!resident || resident.status !== "active") throw new DomainError("Morador ativo não encontrado.");
+  const { year, month } = currentCompetencyMonth();
+  const competencies = await listCompetencies();
+  const current = competencies.find((c) => c.year === year && c.month === month);
+  const readings = await db.readings.where("residentId").equals(residentId).toArray();
+  const byPeriod = new Map(readings.map((r) => [r.competencyId, r]));
+  const previous = await previousResidentReadings(year, month, [residentId]);
+  const currentReading = current ? byPeriod.get(current.id) : undefined;
+  const key = year * 12 + month;
+  const history = competencies.flatMap((c) => {
+    const distance = key - (c.year * 12 + c.month);
+    const reading = byPeriod.get(c.id);
+    return distance >= 0 && c.status === "closed" && reading
+      ? [{ year: c.year, month: c.month, reading }] : [];
+  }).slice(0, 6);
+  return {
+    year, month,
+    competencyId: current?.id ?? null,
+    status: current?.status ?? null,
+    previous: previous[residentId] ?? { energy: 0, water: 0 },
+    reading: currentReading ?? null,
+    history,
+  };
+}
+
+export async function submitResidentReading(input: {
+  residentId: string;
+  competencyId: string;
+  energyCurrent: number;
+  waterCurrent: number;
+}): Promise<void> {
+  if (![input.energyCurrent, input.waterCurrent].every((n) => Number.isFinite(n) && n >= 0)) {
+    throw new DomainError("Informe leituras numéricas válidas e não negativas.");
   }
-  const now = nowIso();
-  await db.competencies.update(id, {
-    status: "closed",
-    closedAt: now,
-    updatedAt: now,
+  await db.transaction(async () => {
+    await db.lockCompetency(input.competencyId);
+    const c = await db.competencies.get(input.competencyId);
+    const resident = await db.residents.get(input.residentId);
+    const now = currentCompetencyMonth();
+    if (!c || c.status !== "open" || c.year !== now.year || c.month !== now.month) {
+      throw new DomainError("O lançamento do mês não está aberto.");
+    }
+    if (!resident || resident.status !== "active") throw new DomainError("Morador ativo não encontrado.");
+    const readings = await getReadings(c.id);
+    if (readings.some((r) => r.residentId === input.residentId)) {
+      throw new DomainError("Leituras já enviadas. Correções devem ser feitas em Lançamento mensal.");
+    }
+    await savePeriod({
+      id: c.id, year: c.year, month: c.month,
+      energyBillCents: c.energyBillCents, wellCurrent: c.wellCurrentReading,
+      residents: [
+        ...readings.map((r) => ({ residentId: r.residentId, energyCurrent: r.energyCurrent,
+          waterCurrent: r.waterCurrent, adjustmentCents: r.adjustmentCents })),
+        { residentId: input.residentId, energyCurrent: input.energyCurrent,
+          waterCurrent: input.waterCurrent, adjustmentCents: 0 },
+      ],
+    });
   });
-  void c;
+}
+
+export async function closePeriod(id: string): Promise<void> {
+  await db.transaction(async () => {
+    await db.lockCompetency(id);
+    await requireOpen(id);
+    const active = await db.residents.filter((r) => r.status === "active").toArray();
+    const readings = await getReadings(id);
+    if (active.some((r) => !readings.some((reading) => reading.residentId === r.id))) {
+      throw new DomainError("Aguarde as leituras de todos os moradores ativos antes de fechar.");
+    }
+    const snapshot = await getSnapshot(id);
+    if (!snapshot || snapshot.rateKwh === null || snapshot.rateM3 === null) {
+      throw new DomainError(
+        "Não é possível fechar enquanto o cálculo não puder ser realizado.",
+      );
+    }
+    const now = nowIso();
+    await db.competencies.update(id, {
+      status: "closed",
+      closedAt: now,
+      updatedAt: now,
+    });
+  });
 }
 
 export async function reopenPeriod(id: string): Promise<void> {

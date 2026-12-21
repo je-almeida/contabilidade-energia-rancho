@@ -88,6 +88,10 @@ export const db = {
   wellReadings: new Table<WellReading>("wellReading"),
   snapshots: new Table<CompetencySnapshot>("competencySnapshot"),
   settings: new Table<Settings>("settings"),
+  async lockCompetency(id: string): Promise<void> {
+    if (!transactions.getStore()) throw new Error("Transação necessária.");
+    await this.competencies.update(id, { updatedAt: nowIso() });
+  },
   async transaction(...args: unknown[]): Promise<void> {
     const work = args[args.length - 1] as () => Promise<void>;
     if (transactions.getStore()) return work();

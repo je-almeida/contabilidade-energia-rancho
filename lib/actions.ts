@@ -20,6 +20,8 @@ const operations = {
   reopenPeriod: periods.reopenPeriod,
   cancelPeriod: periods.cancelPeriod,
   latestDashboardCompetency: periods.latestDashboardCompetency,
+  residentPeriodView: periods.residentPeriodView,
+  submitResidentReading: periods.submitResidentReading,
   listResidents: residents.listResidents,
   listActiveResidents: residents.listActiveResidents,
   getResident: residents.getResident,

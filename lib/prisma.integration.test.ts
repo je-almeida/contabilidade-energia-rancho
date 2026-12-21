@@ -67,4 +67,28 @@ describe.runIf(Boolean(testUrl))("integração PostgreSQL", () => {
     expect(await getReadings(id)).toHaveLength(1);
     expect((await getSnapshot(id))?.energyBillCents).toBe(12000);
   });
+
+  test("recebe leituras uma única vez e exibe a conta após o fechamento", async () => {
+    const { addResident, listActiveResidents, setResidentStatus } = await import("./repositories/residents");
+    for (const resident of await listActiveResidents()) await setResidentStatus(resident.id, "inactive");
+    const { currentCompetencyMonth, savePeriod, submitResidentReading, residentPeriodView, closePeriod, getReadings } = await import("./repositories/periods");
+    const a = await addResident({ name: "Morador A", unit: "Rancho A" });
+    const b = await addResident({ name: "Morador B", unit: "Rancho B" });
+    const { year, month } = currentCompetencyMonth();
+    const id = await savePeriod({ year, month, energyBillCents: 10000, wellCurrent: 5, residents: [] });
+    await expect(closePeriod(id)).rejects.toThrow("Aguarde as leituras");
+    await Promise.all([
+      submitResidentReading({ residentId: a.id, competencyId: id, energyCurrent: 100, waterCurrent: 10 }),
+      submitResidentReading({ residentId: b.id, competencyId: id, energyCurrent: 120, waterCurrent: 12 }),
+    ]);
+    await expect(submitResidentReading({ residentId: a.id, competencyId: id, energyCurrent: 110, waterCurrent: 11 }))
+      .rejects.toThrow("Leituras já enviadas");
+    expect(await getReadings(id)).toHaveLength(2);
+    await closePeriod(id);
+    const view = await residentPeriodView(a.id);
+    expect(view.status).toBe("closed");
+    expect(view.reading?.totalCents).not.toBeNull();
+    await expect(submitResidentReading({ residentId: a.id, competencyId: id, energyCurrent: 110, waterCurrent: 11 }))
+      .rejects.toThrow("não está aberto");
+  });
 });

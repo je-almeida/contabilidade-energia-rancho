@@ -249,7 +249,7 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
       energyBillReais: bill,
       wellCurrent,
       wellPrevious,
-      residents: rows.map((r) => ({
+      residents: rows.filter((r) => r.energyCurrent.trim() || r.waterCurrent.trim()).map((r) => ({
         id: r.residentId,
         energyCurrent: r.energyCurrent,
         waterCurrent: r.waterCurrent,
@@ -260,17 +260,17 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
     });
     const next = { ...my, ...re };
     setErrors(next);
-    if (Object.keys(next).length) return;
+    if (Object.keys(next).length) return false;
     if (rows.length === 0) {
       setFormError("Cadastre ao menos um morador ativo para lançar.");
-      return;
+      return false;
     }
     try {
       if (!savedId) {
         const existing = await findCompetencyByMonth(year, month);
         if (existing) {
           setFormError("Já existe uma competência para este mês/ano.");
-          return;
+          return false;
         }
       }
       const billN = parseNumber(bill)!;
@@ -281,7 +281,7 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
         month,
         energyBillCents: reaisToCents(billN),
         wellCurrent: wellN,
-        residents: rows.map((r) => ({
+        residents: rows.filter((r) => r.energyCurrent.trim() || r.waterCurrent.trim()).map((r) => ({
           residentId: r.residentId,
           energyCurrent: parseNumber(r.energyCurrent)!,
           waterCurrent: parseNumber(r.waterCurrent)!,
@@ -290,9 +290,11 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
       });
       setSavedId(id);
       setStatus("open");
-      setInfo("Lançamento salvo neste dispositivo.");
+      setInfo("Lançamento salvo.");
+      return true;
     } catch (e) {
       setFormError(e instanceof Error ? e.message : "Não foi possível salvar.");
+      return false;
     }
   }
 
@@ -303,7 +305,10 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
       return;
     }
     try {
-      await onSave();
+      if (!(await onSave())) {
+        setConfirm(null);
+        return;
+      }
       const snap = await getSnapshot(savedId);
       if (!snap || snap.rateKwh === null || snap.rateM3 === null) {
         setFormError(
