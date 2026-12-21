@@ -17,6 +17,10 @@ export const metadata: Metadata = {
   description: "Controle local de energia e água da propriedade",
   applicationName: "Contabilidade de energia",
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [{ url: "/ranchos-icon.png", type: "image/png", sizes: "1024x1024" }],
+    apple: [{ url: "/ranchos-icon.png", type: "image/png" }],
+  },
   appleWebApp: {
     capable: true,
     title: "Contabilidade de energia",

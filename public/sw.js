@@ -3,7 +3,9 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.delete('contabilidade-cache').then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener('fetch', (event) => {
@@ -13,7 +15,7 @@ self.addEventListener('fetch', (event) => {
       if (cached) return cached;
       return fetch(event.request).then((response) => {
         const clone = response.clone();
-        caches.open('contabilidade-cache').then((cache) => {
+        caches.open('contabilidade-cache-ranchos').then((cache) => {
           cache.put(event.request, clone);
         });
         return response;
