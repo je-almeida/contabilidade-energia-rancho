@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { FieldError } from "@/components/Ui";
-import { listResidents, addResident, updateResident, setResidentStatus } from "@/lib/client-actions";
+import { listResidents, addResident, updateResident, setResidentStatus, setResidentAdmin, resetResidentPassword } from "@/lib/client-actions";
 import { validateResidentForm } from "@/lib/validation/forms";
 import type { Resident } from "@/lib/types";
 
@@ -10,6 +10,8 @@ export function ResidentsScreen() {
   const [residents, setResidents] = useState<Resident[]>([]);
   const [name, setName] = useState("");
   const [unit, setUnit] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<string | null>(null);
@@ -40,14 +42,16 @@ export function ResidentsScreen() {
 
     try {
       if (editingId) {
-        await updateResident(editingId, { name, unit });
+        await updateResident(editingId, { name, unit, username });
         setStatus("Morador atualizado.");
       } else {
-        await addResident({ name, unit });
+        await addResident({ name, unit, username, password });
         setStatus("Morador adicionado.");
       }
       setName("");
       setUnit("");
+      setUsername("");
+      setPassword("");
       setEditingId(null);
       await refresh();
     } catch (error) {
@@ -87,6 +91,8 @@ export function ResidentsScreen() {
             <input value={unit} onChange={(e) => setUnit(e.target.value)} />
             <FieldError message={errors.unit} />
           </label>
+          <label className="field">Usuário de acesso<input value={username} onChange={(e) => setUsername(e.target.value)} required /></label>
+          {!editingId && <label className="field">Senha inicial<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} minLength={6} required /></label>}
           {errors.form ? <div className="alert">{errors.form}</div> : null}
           <div className="row-actions">
             <button className="btn primary" type="submit">
@@ -121,25 +127,33 @@ export function ResidentsScreen() {
               </div>
               <div className="row-actions">
                 <span className={`badge badge-${resident.status}`}>{resident.status === "active" ? "Ativo" : "Inativo"}</span>
-                <button
+                {resident.id !== "admin" && <button
                   type="button"
                   className="btn ghost"
                   onClick={() => {
                     setEditingId(resident.id);
                     setName(resident.name);
                     setUnit(resident.unit);
+                    setUsername(resident.username || "");
                     setErrors({});
                   }}
                 >
                   Editar
-                </button>
-                <button
+                </button>}
+                {resident.id !== "admin" && <>
+                  <button type="button" className="btn ghost" onClick={() => {
+                    const next = window.prompt(`Nova senha para ${resident.name}`);
+                    if (next) void resetResidentPassword(resident.id, next).then(() => setStatus("Senha redefinida.")).catch((e) => setStatus(e instanceof Error ? e.message : "Não foi possível redefinir a senha."));
+                  }}>Resetar senha</button>
+                  <button type="button" className="btn ghost" onClick={() => void setResidentAdmin(resident.id, !resident.isAdmin).then(() => refresh()).catch((e) => setStatus(e instanceof Error ? e.message : "Não foi possível atualizar o perfil."))}>{resident.isAdmin ? "Remover admin" : "Promover admin"}</button>
+                </>}
+                {resident.id !== "admin" && <button
                   type="button"
                   className="btn ghost"
                   onClick={() => void toggleStatus(resident)}
                 >
                   {resident.status === "active" ? "Desativar" : "Reativar"}
-                </button>
+                </button>}
               </div>
             </div>
           ))}

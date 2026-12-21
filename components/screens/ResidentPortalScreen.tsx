@@ -2,23 +2,23 @@
 
 import { useEffect, useState } from "react";
 import { FieldError, StatusBadge } from "@/components/Ui";
-import { listActiveResidents, residentPeriodView, submitResidentReading } from "@/lib/client-actions";
+import { currentUser, residentPeriodView, submitResidentReading } from "@/lib/client-actions";
 import { formatCompetency, formatMoneyCents, formatReading } from "@/lib/format";
-import type { Reading, Resident } from "@/lib/types";
+import type { Reading } from "@/lib/types";
 import { parseNumber } from "@/lib/validation/forms";
 
 type PortalView = Awaited<ReturnType<typeof residentPeriodView>>;
 
 export function ResidentPortalScreen() {
-  const [residents, setResidents] = useState<Resident[]>([]);
-  const [residentId, setResidentId] = useState("");
+  const [residentId, setResidentId] = useState<string | null>(null);
+  const [residentName, setResidentName] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
-    void listActiveResidents().then((items) => {
-      if (active) setResidents(items.sort((a, b) => a.unit.localeCompare(b.unit, "pt-BR", { numeric: true })));
+    void currentUser().then((user) => {
+      if (active) { setResidentId(user.id); setResidentName(`${user.name} · ${user.username}`); }
     }).catch((e: unknown) => {
       if (active) setError(e instanceof Error ? e.message : "Não foi possível carregar os moradores.");
     }).finally(() => { if (active) setLoading(false); });
@@ -28,17 +28,11 @@ export function ResidentPortalScreen() {
   return (
     <section>
       <h2 className="page-title">Área do morador</h2>
-      <p className="lede">Selecione seu rancho para enviar as leituras e consultar suas contas.</p>
+      <p className="lede">Consulte e envie as leituras do seu rancho.</p>
       {error && <div className="alert" role="alert">{error}</div>}
       <div className="card">
-        <label className="field">
-          Seu rancho
-          <select value={residentId} onChange={(e) => setResidentId(e.target.value)} disabled={loading}>
-            <option value="">{loading ? "Carregando…" : "Selecione o rancho"}</option>
-            {residents.map((r) => <option key={r.id} value={r.id}>{r.unit} · {r.name}</option>)}
-          </select>
-        </label>
-        {!loading && !error && residents.length === 0 && <p className="muted">Nenhum rancho ativo cadastrado.</p>}
+        <span className="muted">Rancho conectado</span>
+        <strong>{loading ? "Carregando…" : residentName}</strong>
       </div>
       {residentId && <ResidentAccount key={residentId} residentId={residentId} />}
     </section>

@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { ensureSettings } from "@/lib/client-actions";
+import { currentUser, ensureSettings, logout } from "@/lib/client-actions";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: HomeIcon },
@@ -16,17 +16,23 @@ const NAV = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [property, setProperty] = useState("Controle de energia e água");
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
 
   useEffect(() => {
     let active = true;
-    void ensureSettings().then((s) => {
-      if (active) setProperty(s.propertyName);
-    });
+    void currentUser().then((user) => {
+      if (!active) return;
+      setIsAdmin(user.isAdmin);
+      if (user.isAdmin) void ensureSettings().then((s) => { if (active) setProperty(s.propertyName); });
+    }).catch(() => undefined);
     return () => {
       active = false;
     };
   }, []);
+
+  const visibleNav = isAdmin === false ? NAV.filter((item) => item.href === "/morador") : NAV;
 
   useEffect(() => {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
@@ -40,10 +46,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           <p className="eyebrow">Energia e água</p>
           <h1>{property}</h1>
         </div>
+        <button className="btn ghost" type="button" onClick={() => void logout().then(() => router.replace("/login"))}>Sair</button>
       </header>
-      <div className="shell-body">
+      <div className={`shell-body${isAdmin === false ? " resident-shell" : ""}`}>
         <nav className="sidenav" aria-label="Principal">
-          {NAV.map((item) => {
+          {isAdmin === false && <p className="nav-heading">Minha área</p>}
+          {visibleNav.map((item) => {
             const active =
               item.href === "/"
                 ? pathname === "/"
@@ -62,8 +70,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
         <main className="content">{children}</main>
       </div>
-      <nav className="bottomnav" aria-label="Principal">
-        {NAV.map((item) => {
+      <nav className={`bottomnav${isAdmin === false ? " resident-bottomnav" : ""}`} aria-label="Principal">
+        {visibleNav.map((item) => {
           const active =
             item.href === "/"
               ? pathname === "/"

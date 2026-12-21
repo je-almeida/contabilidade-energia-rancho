@@ -5,6 +5,9 @@ export interface Resident {
   id: string;
   name: string;
   unit: string;
+  username?: string;
+  passwordHash?: string;
+  isAdmin?: boolean;
   status: ResidentStatus;
   createdAt: string;
   updatedAt: string;
