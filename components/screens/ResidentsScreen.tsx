@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { FieldError } from "@/components/Ui";
-import { listResidents, addResident, updateResident, setResidentStatus } from "@/lib/repositories/residents";
+import { listResidents, addResident, updateResident, setResidentStatus } from "@/lib/client-actions";
 import { validateResidentForm } from "@/lib/validation/forms";
 import type { Resident } from "@/lib/types";
 

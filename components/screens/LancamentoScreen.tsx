@@ -22,7 +22,6 @@ import { reaisToCents } from "@/lib/money";
 import {
   cancelPeriod,
   closePeriod,
-  DomainError,
   findCompetencyByMonth,
   getCompetency,
   getReadings,
@@ -32,9 +31,9 @@ import {
   previousWellReading,
   reopenPeriod,
   savePeriod,
-} from "@/lib/repositories/periods";
-import { listActiveResidents, listResidents } from "@/lib/repositories/residents";
-import { ensureSettings } from "@/lib/repositories/settings";
+} from "@/lib/client-actions";
+import { listActiveResidents, listResidents } from "@/lib/client-actions";
+import { ensureSettings } from "@/lib/client-actions";
 import type { CalcResult, Resident } from "@/lib/types";
 
 type Row = {
@@ -317,7 +316,7 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
       setStatus("closed");
       setInfo("Competência fechada.");
     } catch (e) {
-      setFormError(e instanceof DomainError || e instanceof Error ? e.message : "Erro ao fechar.");
+      setFormError(e instanceof Error ? e.message : "Erro ao fechar.");
     }
     setConfirm(null);
   }

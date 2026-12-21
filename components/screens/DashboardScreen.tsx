@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatCompetency, formatMoneyCents, formatRate, formatReading } from "@/lib/format";
-import { latestDashboardCompetency, getSnapshot } from "@/lib/repositories/periods";
-import { listActiveResidents } from "@/lib/repositories/residents";
-import { ensureSettings } from "@/lib/repositories/settings";
+import { latestDashboardCompetency, getSnapshot } from "@/lib/client-actions";
+import { listActiveResidents } from "@/lib/client-actions";
+import { ensureSettings } from "@/lib/client-actions";
 import type { Competency, CompetencySnapshot } from "@/lib/types";
 
 export function DashboardScreen() {

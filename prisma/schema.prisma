@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Resident {
+  id        String   @id
+  name      String
+  unit      String
+  status    String
+  createdAt String
+  updatedAt String
+  isDemo    Boolean?
+  readings  Reading[]
+}
+
+model Competency {
+  id                 String @id
+  year               Int
+  month              Int
+  status             String
+  energyBillCents    Int
+  wellCurrentReading Float
+  createdAt          String
+  updatedAt          String
+  closedAt           String?
+  cancelledAt        String?
+  reopenedAt         String?
+  cancelReason       String?
+  isDemo             Boolean?
+  readings           Reading[]
+  wellReading        WellReading?
+  snapshot           CompetencySnapshot?
+
+  @@unique([year, month])
+}
+
+model Reading {
+  id                 String @id
+  competencyId       String
+  residentId         String
+  energyCurrent      Float
+  waterCurrent       Float
+  adjustmentCents    Int
+  energyPrevious     Float
+  waterPrevious      Float
+  energyConsumption  Float
+  waterConsumption   Float
+  energyCostCents    Int?
+  waterCostCents     Int?
+  totalCents         Int?
+  isDemo             Boolean?
+  competency         Competency @relation(fields: [competencyId], references: [id], onDelete: Cascade)
+  resident           Resident @relation(fields: [residentId], references: [id], onDelete: Restrict)
+
+  @@unique([competencyId, residentId])
+  @@index([residentId])
+}
+
+model WellReading {
+  id           String @id
+  competencyId String @unique
+  current      Float
+  previous     Float
+  consumption  Float
+  costCents    Int?
+  isDemo       Boolean?
+  competency   Competency @relation(fields: [competencyId], references: [id], onDelete: Cascade)
+}
+
+model CompetencySnapshot {
+  id                     String @id
+  competencyId           String @unique
+  energyBillCents        Int
+  totalEnergyConsumption Float
+  rateKwh                Float?
+  wellConsumption        Float
+  wellCostCents          Int?
+  totalWaterConsumption  Float
+  rateM3                 Float?
+  residentCount          Int
+  grandTotalCents        Int?
+  calcError              String?
+  isDemo                 Boolean?
+  competency             Competency @relation(fields: [competencyId], references: [id], onDelete: Cascade)
+}
+
+model Settings {
+  id                String @id
+  propertyName      String
+  rateDecimalPlaces Int
+  updatedAt         String
+}

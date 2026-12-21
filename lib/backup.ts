@@ -40,24 +40,25 @@ export function summarizeBackup(data: BackupPayload): string {
 export async function restoreBackup(data: BackupPayload): Promise<void> {
   await db.transaction(
     "rw",
-    db.residents,
     db.competencies,
     db.readings,
     db.wellReadings,
     db.snapshots,
+    db.residents,
+    db.settings,
     async () => {
       await db.residents.clear();
       await db.competencies.clear();
       await db.readings.clear();
       await db.wellReadings.clear();
       await db.snapshots.clear();
+      await db.settings.clear();
       await db.residents.bulkAdd(data.residents);
       await db.competencies.bulkAdd(data.competencies);
       await db.readings.bulkAdd(data.readings);
       await db.wellReadings.bulkAdd(data.wellReadings);
       await db.snapshots.bulkAdd(data.snapshots);
+      await db.settings.put(data.settings);
     },
   );
-  await db.settings.clear();
-  await db.settings.put(data.settings);
 }

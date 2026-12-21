@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { ensureSettings } from "@/lib/repositories/settings";
+import { ensureSettings } from "@/lib/client-actions";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: HomeIcon },

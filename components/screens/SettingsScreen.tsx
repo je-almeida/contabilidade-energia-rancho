@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { exportBackup, restoreBackup, summarizeBackup } from "@/lib/backup";
-import { loadDemoData, removeDemoData } from "@/lib/demo";
-import { ensureSettings, updateSettings } from "@/lib/repositories/settings";
+import { exportBackup, restoreBackup, summarizeBackup } from "@/lib/client-actions";
+import { loadDemoData, removeDemoData } from "@/lib/client-actions";
+import { ensureSettings, updateSettings } from "@/lib/client-actions";
 import { parseBackupJson } from "@/lib/validation/backup";
 import type { BackupPayload, Settings } from "@/lib/types";
 

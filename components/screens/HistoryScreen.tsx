@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { formatCompetency, formatDateTime, formatMoneyCents, formatRate, formatReading, statusLabel } from "@/lib/format";
 import { buildHistoryPdfHtml } from "@/lib/pdf";
-import { cancelPeriod, closePeriod, getCompetency, getReadings, getSnapshot, getWellReading, listCompetencies, reopenPeriod } from "@/lib/repositories/periods";
-import { listResidents } from "@/lib/repositories/residents";
+import { cancelPeriod, closePeriod, getCompetency, getReadings, getSnapshot, getWellReading, listCompetencies, reopenPeriod } from "@/lib/client-actions";
+import { listResidents } from "@/lib/client-actions";
 import type { Competency, CompetencySnapshot, Reading, Resident, WellReading } from "@/lib/types";
 
 export function HistoryScreen() {
