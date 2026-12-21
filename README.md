@@ -1,7 +1,6 @@
 # Contabilidade de energia
 
-Aplicação Next.js para controle de energia e água, com Prisma ORM e SQLite.
-Os dados ficam no servidor e são compartilhados entre os navegadores que acessam a mesma instância.
+Aplicação Next.js para controle de energia e água, com Prisma ORM e PostgreSQL. Os dados são compartilhados entre os navegadores que acessam a mesma instância.
 
 ## Docker
 
@@ -9,19 +8,18 @@ Os dados ficam no servidor e são compartilhados entre os navegadores que acessa
 docker compose up --build -d
 ```
 
-Acesse [http://localhost:5000](http://localhost:5000).
-Na inicialização, o serviço aplica as migrações pendentes. O volume `energia-data` mantém o arquivo SQLite entre reinicializações e recriações do contêiner.
+Acesse [http://localhost:5000](http://localhost:5000). O Compose executa somente a aplicação, usando o PostgreSQL externo definido em `DATABASE_URL` no arquivo `.env`.
 
 ```bash
 docker compose logs -f app
 docker compose down
 ```
 
-O comando `down` preserva o volume. A opção `down -v` remove os dados do volume.
+O banco permanece no servidor externo. A aplicação não aplica migrações automaticamente ao iniciar.
 
 ## Desenvolvimento local
 
-Use Node.js 22 ou superior com npm e suporte à instalação do módulo nativo SQLite.
+Use Node.js 22 ou superior e o servidor PostgreSQL externo.
 
 ```bash
 npm ci
@@ -30,8 +28,7 @@ npm run db:deploy
 npm run dev
 ```
 
-O servidor de desenvolvimento abre em [http://localhost:3000](http://localhost:3000).
-Por padrão, o banco é criado em `prisma/dev.db`. Para usar outro arquivo, defina `DATABASE_URL` com uma URL SQLite de caminho absoluto, por exemplo `file:/caminho/energia.db`.
+Acesse [http://localhost:3000](http://localhost:3000). A conexão com a base `ranchos` é definida por `DATABASE_URL` no arquivo `.env`. O arquivo `.env.example` mostra o formato para outras instalações. Se a senha contiver caracteres especiais, codifique-os na URL.
 
 ## Prisma
 
@@ -45,6 +42,8 @@ O modelo está em `prisma/schema.prisma` e as migrações em `prisma/migrations`
 | `npm run db:studio` | Abre o Prisma Studio |
 | `npx vitest run` | Executa os testes |
 
+Os testes de integração usam `TEST_DATABASE_URL` quando definida. Eles criam e removem um esquema temporário nesse banco. Use um banco de testes com permissão para criar esquemas.
+
 ## Dados anteriores
 
-Os dados da versão anterior eram armazenados no navegador com IndexedDB. Para transferi-los, exporte o backup JSON na versão anterior e restaure-o em **Configurações** na nova instância. A restauração substitui os dados existentes.
+A mudança de provedor não transfere automaticamente os dados do SQLite. Na versão anterior, exporte o backup JSON e importe-o em **Configurações** na instância PostgreSQL. A restauração substitui os dados existentes. O mesmo procedimento vale para backups da versão IndexedDB.

@@ -4,10 +4,6 @@ services:
     ports:
       - "5000:5000"
     environment:
-      DATABASE_URL: "file:/app/data/energia.db"
-    volumes:
-      - energia-data:/app/data
+      DATABASE_URL: "${DATABASE_URL:?Defina DATABASE_URL no arquivo .env}"
     restart: unless-stopped
 
-volumes:
-  energia-data:
