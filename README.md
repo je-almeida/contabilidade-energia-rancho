@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Contabilidade de energia
 
-## Getting Started
+Aplicação Next.js para controle de energia e água, com Prisma ORM e SQLite.
+Os dados ficam no servidor e são compartilhados entre os navegadores que acessam a mesma instância.
 
-First, run the development server:
+## Docker
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+docker compose up --build -d
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Acesse [http://localhost:5000](http://localhost:5000).
+Na inicialização, o serviço aplica as migrações pendentes. O volume `energia-data` mantém o arquivo SQLite entre reinicializações e recriações do contêiner.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+docker compose logs -f app
+docker compose down
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+O comando `down` preserva o volume. A opção `down -v` remove os dados do volume.
 
-## Learn More
+## Desenvolvimento local
 
-To learn more about Next.js, take a look at the following resources:
+Use Node.js 22 ou superior com npm e suporte à instalação do módulo nativo SQLite.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm ci
+npm run db:generate
+npm run db:deploy
+npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+O servidor de desenvolvimento abre em [http://localhost:3000](http://localhost:3000).
+Por padrão, o banco é criado em `prisma/dev.db`. Para usar outro arquivo, defina `DATABASE_URL` com uma URL SQLite de caminho absoluto, por exemplo `file:/caminho/energia.db`.
 
-## Deploy on Vercel
+## Prisma
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+O modelo está em `prisma/schema.prisma` e as migrações em `prisma/migrations`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Comando | Uso |
+| --- | --- |
+| `npm run db:generate` | Gera o cliente Prisma |
+| `npm run db:migrate` | Cria e aplica migrações de desenvolvimento |
+| `npm run db:deploy` | Aplica migrações existentes |
+| `npm run db:studio` | Abre o Prisma Studio |
+| `npx vitest run` | Executa os testes |
+
+## Dados anteriores
+
+Os dados da versão anterior eram armazenados no navegador com IndexedDB. Para transferi-los, exporte o backup JSON na versão anterior e restaure-o em **Configurações** na nova instância. A restauração substitui os dados existentes.

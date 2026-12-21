@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      DATABASE_URL: "file:/app/data/energia.db"
+    volumes:
+      - energia-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  energia-data:

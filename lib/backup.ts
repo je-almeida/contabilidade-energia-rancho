@@ -47,11 +47,11 @@ export async function restoreBackup(data: BackupPayload): Promise<void> {
     db.residents,
     db.settings,
     async () => {
-      await db.residents.clear();
-      await db.competencies.clear();
       await db.readings.clear();
       await db.wellReadings.clear();
       await db.snapshots.clear();
+      await db.competencies.clear();
+      await db.residents.clear();
       await db.settings.clear();
       await db.residents.bulkAdd(data.residents);
       await db.competencies.bulkAdd(data.competencies);
