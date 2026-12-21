@@ -5,11 +5,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-# Prisma's generated client needs a datasource URL, but the Next.js build must
-# not see a fake localhost URL: it can be embedded in the production server
-# bundle and then override the runtime DATABASE_URL supplied by Portainer.
-RUN DATABASE_URL=postgresql://build:build@localhost:5432/build npm run db:generate
-RUN next build --webpack
+RUN npm run build
 
 FROM node:22-bookworm-slim AS runtime
 WORKDIR /app
