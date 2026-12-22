@@ -22,6 +22,6 @@ export default function LoginPage() {
     <label className="field">Senha<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
     {error && <div className="alert" role="alert">{error}</div>}
     <button className="btn primary" disabled={loading}>{loading ? "Entrando…" : "Entrar"}</button>
-    <p className="muted">O administrador inicial é ADMIN. A senha vem de AUTH_ADMIN_PASSWORD.</p>
+    <p className="muted">Acesse o sistema com o usuário e senha fornecidos pelo administrador.</p>
   </form></main>;
 }
