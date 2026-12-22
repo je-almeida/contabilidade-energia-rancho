@@ -4,11 +4,22 @@ services:
       context: .
       args:
         DATABASE_URL: "${DATABASE_URL:?Defina DATABASE_URL no arquivo .env}"
+
     ports:
       - "5000:5000"
+
+    networks:
+      - default
+      - pgsql-geral
+
     environment:
       DATABASE_URL: "${DATABASE_URL:?Defina DATABASE_URL no arquivo .env}"
       AUTH_SECRET: "${AUTH_SECRET:?Defina AUTH_SECRET no arquivo .env}"
       AUTH_ADMIN_PASSWORD: "${AUTH_ADMIN_PASSWORD:?Defina AUTH_ADMIN_PASSWORD no arquivo .env}"
+
     restart: unless-stopped
 
+networks:
+  pgsql-geral:
+    external: true
+    name: pgsql-geral
