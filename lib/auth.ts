@@ -6,7 +6,9 @@ import { nowIso } from "./ids";
 import type { Resident } from "./types";
 
 const COOKIE = "energia_session";
-const SESSION_DAYS = 7;
+// Keep the login persistent for a long period. It is still invalidated by
+// logout, clearing browser cookies, or deactivating the resident.
+const SESSION_DAYS = 9999999;
 const secret = () => process.env.AUTH_SECRET || "dev-secret-change-me";
 
 export type AuthUser = { id: string; name: string; username: string; isAdmin: boolean };
