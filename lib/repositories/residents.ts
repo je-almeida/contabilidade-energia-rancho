@@ -9,7 +9,7 @@ export async function listResidents(): Promise<Resident[]> {
 
 export async function listActiveResidents(): Promise<Resident[]> {
   const all = await listResidents();
-  return all.filter((r) => r.status === "active");
+  return all.filter((r) => r.status === "active" && !isSystemAdmin(r));
 }
 
 export async function getResident(id: string): Promise<Resident | undefined> {
@@ -93,4 +93,8 @@ function publicResident(resident: Resident): Resident {
   const safe = { ...resident };
   delete safe.passwordHash;
   return safe;
+}
+
+export function isSystemAdmin(resident: Pick<Resident, "id" | "username">): boolean {
+  return resident.id === "admin" || resident.username?.toUpperCase() === "ADMIN";
 }

@@ -27,6 +27,7 @@ import {
   getReadings,
   getSnapshot,
   getWellReading,
+  listCompetencies,
   previousResidentReadings,
   previousWellReading,
   reopenPeriod,
@@ -102,8 +103,12 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
       setLoading(true);
       const settings = await ensureSettings();
       if (!cancelled) setRateDecimals(settings.rateDecimalPlaces);
-      if (competencyId) {
-        const c = await getCompetency(competencyId);
+      // Reopen the latest open competency when returning to the screen. This
+      // keeps a pending month (for example November) from being replaced by a
+      // new blank form for the current calendar month (December).
+      const selectedCompetencyId = competencyId ?? (await listCompetencies()).find((c) => c.status === "open")?.id;
+      if (selectedCompetencyId) {
+        const c = await getCompetency(selectedCompetencyId);
         if (!c || cancelled) {
           if (!cancelled) setFormError("Competência não encontrada.");
           setLoading(false);

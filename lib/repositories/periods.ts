@@ -3,6 +3,7 @@ import { lastValidPrevious } from "../calc/previous-reading";
 import { db } from "../db";
 import { createId, nowIso } from "../ids";
 import { reaisToCents } from "../money";
+import { isSystemAdmin } from "./residents";
 import type {
   CalcResult,
   Competency,
@@ -365,7 +366,7 @@ export async function closePeriod(id: string): Promise<void> {
   await db.transaction(async () => {
     await db.lockCompetency(id);
     await requireOpen(id);
-    const active = await db.residents.filter((r) => r.status === "active").toArray();
+    const active = (await db.residents.filter((r) => r.status === "active").toArray()).filter((r) => !isSystemAdmin(r));
     const readings = await getReadings(id);
     if (active.some((r) => !readings.some((reading) => reading.residentId === r.id))) {
       throw new DomainError("Aguarde as leituras de todos os moradores ativos antes de fechar.");
