@@ -66,8 +66,11 @@ export async function login(username: string, password: string): Promise<boolean
   await ensureAdmin();
   const normalized = username.trim().toUpperCase();
   const resident = (await db.residents.toArray()).find((item) => item.username?.toUpperCase() === normalized);
-  if (!resident || resident.status !== "active" || !verifyPassword(password, resident.passwordHash)) return false;
   const cookieStore = await cookies();
+  if (!resident || resident.status !== "active" || !verifyPassword(password, resident.passwordHash)) {
+    cookieStore.delete(COOKIE);
+    return false;
+  }
   cookieStore.set(COOKIE, encode({ id: resident.id, name: resident.name, username: resident.username || normalized, isAdmin: Boolean(resident.isAdmin) }), {
     httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: SESSION_DAYS * 86400, path: "/",
   });
@@ -85,7 +88,20 @@ export async function changePassword(userId: string, currentPassword: string, ne
 }
 
 export async function auth(): Promise<AuthUser | null> {
-  return decode((await cookies()).get(COOKIE)?.value);
+  const session = decode((await cookies()).get(COOKIE)?.value);
+  if (!session) return null;
+
+  // The role is authoritative in the database, not in the client cookie. This
+  // makes role changes effective immediately and prevents stale sessions from
+  // keeping admin privileges (or making an admin look like a resident).
+  const resident = await db.residents.get(session.id);
+  if (!resident || resident.status !== "active") return null;
+  return {
+    id: resident.id,
+    name: resident.name,
+    username: resident.username || session.username,
+    isAdmin: Boolean(resident.isAdmin),
+  };
 }
 
 export async function requireAuth(): Promise<AuthUser> {

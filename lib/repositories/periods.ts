@@ -298,9 +298,14 @@ export function currentCompetencyMonth(): { year: number; month: number } {
 export async function residentPeriodView(residentId: string) {
   const resident = await db.residents.get(residentId);
   if (!resident || resident.status !== "active") throw new DomainError("Morador ativo não encontrado.");
-  const { year, month } = currentCompetencyMonth();
+  const calendar = currentCompetencyMonth();
   const competencies = await listCompetencies();
-  const current = competencies.find((c) => c.year === year && c.month === month);
+  // Keep an older open competency visible until it is closed. This prevents
+  // pending readings from disappearing when the calendar moves to a new month.
+  const current = competencies.find((c) => c.status === "open" && c.year === calendar.year && c.month === calendar.month)
+    ?? competencies.find((c) => c.status === "open");
+  const year = current?.year ?? calendar.year;
+  const month = current?.month ?? calendar.month;
   const readings = await db.readings.where("residentId").equals(residentId).toArray();
   const byPeriod = new Map(readings.map((r) => [r.competencyId, r]));
   const previous = await previousResidentReadings(year, month, [residentId]);
@@ -335,9 +340,8 @@ export async function submitResidentReading(input: {
     await db.lockCompetency(input.competencyId);
     const c = await db.competencies.get(input.competencyId);
     const resident = await db.residents.get(input.residentId);
-    const now = currentCompetencyMonth();
-    if (!c || c.status !== "open" || c.year !== now.year || c.month !== now.month) {
-      throw new DomainError("O lançamento do mês não está aberto.");
+    if (!c || c.status !== "open") {
+      throw new DomainError("O lançamento não está aberto.");
     }
     if (!resident || resident.status !== "active") throw new DomainError("Morador ativo não encontrado.");
     const readings = await getReadings(c.id);
