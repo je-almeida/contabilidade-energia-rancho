@@ -189,8 +189,14 @@ export async function savePeriod(input: SavePeriodInput): Promise<string> {
 }
 
 async function savePeriodInTransaction(input: SavePeriodInput): Promise<string> {
-  const duplicate = await findCompetencyByMonth(input.year, input.month);
-  if (duplicate && duplicate.id !== input.id) {
+  const sameMonth = await db.competencies
+    .where("[year+month]")
+    .equals([input.year, input.month])
+    .toArray();
+  const duplicate = sameMonth.find(
+    (competency) => competency.id !== input.id && competency.status !== "cancelled",
+  );
+  if (duplicate) {
     throw new DomainError("Já existe uma competência para este mês/ano.");
   }
 

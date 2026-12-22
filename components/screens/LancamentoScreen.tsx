@@ -22,7 +22,6 @@ import { reaisToCents } from "@/lib/money";
 import {
   cancelPeriod,
   closePeriod,
-  findCompetencyByMonth,
   getCompetency,
   getReadings,
   getSnapshot,
@@ -67,6 +66,7 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
   const [savedId, setSavedId] = useState<string | undefined>(competencyId);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [saveErrorModal, setSaveErrorModal] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [confirm, setConfirm] = useState<null | "close" | "cancel" | "reopen" | "clear">(
@@ -248,6 +248,7 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
 
   async function onSave() {
     setFormError(null);
+    setSaveErrorModal(null);
     setInfo(null);
     const my = validateMonthYear(month, year);
     const re = validateReadings({
@@ -265,19 +266,17 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
     });
     const next = { ...my, ...re };
     setErrors(next);
-    if (Object.keys(next).length) return false;
+    if (Object.keys(next).length) {
+      setSaveErrorModal(Object.values(next).join(" "));
+      return false;
+    }
     if (rows.length === 0) {
-      setFormError("Cadastre ao menos um morador ativo para lançar.");
+      const message = "Cadastre ao menos um morador ativo para lançar.";
+      setFormError(message);
+      setSaveErrorModal(message);
       return false;
     }
     try {
-      if (!savedId) {
-        const existing = await findCompetencyByMonth(year, month);
-        if (existing) {
-          setFormError("Já existe uma competência para este mês/ano.");
-          return false;
-        }
-      }
       const billN = parseNumber(bill)!;
       const wellN = parseNumber(wellCurrent)!;
       const id = await savePeriod({
@@ -298,7 +297,9 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
       setInfo("Lançamento salvo.");
       return true;
     } catch (e) {
-      setFormError(e instanceof Error ? e.message : "Não foi possível salvar.");
+      const message = e instanceof Error ? e.message : "Não foi possível salvar.";
+      setFormError(message);
+      setSaveErrorModal(message);
       return false;
     }
   }
@@ -662,6 +663,19 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
           onCancel={() => setConfirm(null)}
           onConfirm={() => void doClose()}
         />
+      ) : null}
+      {saveErrorModal ? (
+        <div className="modal-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="save-error-title">
+          <div className="modal">
+            <h2 id="save-error-title">Erro ao salvar lançamento</h2>
+            <p>{saveErrorModal}</p>
+            <div className="row-actions">
+              <button className="btn primary" type="button" onClick={() => setSaveErrorModal(null)}>
+                Entendi
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
       {confirm === "reopen" ? (
         <ConfirmBar

@@ -11,6 +11,7 @@ type PortalView = Awaited<ReturnType<typeof residentPeriodView>>;
 
 export function ResidentPortalScreen() {
   const [residentId, setResidentId] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [residentName, setResidentName] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -18,7 +19,11 @@ export function ResidentPortalScreen() {
   useEffect(() => {
     let active = true;
     void currentUser().then((user) => {
-      if (active) { setResidentId(user.id); setResidentName(`${user.name} · ${user.username}`); }
+      if (active) {
+        setResidentId(user.id);
+        setIsAdmin(user.isAdmin);
+        setResidentName(`${user.name} · ${user.username}`);
+      }
     }).catch((e: unknown) => {
       if (active) setError(e instanceof Error ? e.message : "Não foi possível carregar os moradores.");
     }).finally(() => { if (active) setLoading(false); });
@@ -34,7 +39,11 @@ export function ResidentPortalScreen() {
         <span className="muted">Rancho conectado</span>
         <strong>{loading ? "Carregando…" : residentName}</strong>
       </div>
-      {residentId && <ResidentAccount key={residentId} residentId={residentId} />}
+      {isAdmin === true ? (
+        <div className="card">
+          <p className="muted">O usuário administrador não possui uma residência para lançar medições.</p>
+        </div>
+      ) : residentId && isAdmin === false ? <ResidentAccount key={residentId} residentId={residentId} /> : null}
     </section>
   );
 }

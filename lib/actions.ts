@@ -61,6 +61,10 @@ export async function executeAction(name: keyof ActionMap, args: unknown[]) {
       }
     }
 
+    if (actor.isAdmin && (name === "residentPeriodView" || name === "submitResidentReading")) {
+      throw new Error("O usuário administrador não possui uma residência para lançar medições.");
+    }
+
     if (name === "resetResidentPassword") args = [args[0], hashPassword(String(args[1] ?? ""))];
     if (name === "addResident") args = [{ ...(args[0] as object), passwordHash: hashPassword(String((args[0] as { password?: string }).password ?? "")) }];
     const operation = operations[name] as (...values: unknown[]) => Promise<unknown>;
