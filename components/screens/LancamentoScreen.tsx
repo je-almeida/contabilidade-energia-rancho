@@ -12,7 +12,6 @@ import {
 } from "@/lib/format";
 import { MONTHS } from "@/lib/types";
 import {
-  canShowResidentCalculations,
   canShowWellCalculations,
   parseNumber,
   validateMonthYear,
@@ -74,6 +73,9 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
   );
   const [cancelReason, setCancelReason] = useState("");
   const [rateDecimals, setRateDecimals] = useState(6);
+  const [measurementModalOpen, setMeasurementModalOpen] = useState(false);
+  const [measurementIndex, setMeasurementIndex] = useState(0);
+  const [savingMeasurement, setSavingMeasurement] = useState(false);
 
   const locked = status === "closed" || status === "cancelled";
 
@@ -133,21 +135,19 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
             waterPrevious: r.waterPrevious,
           };
         });
-        if (c.status === "open") {
-          const active = await listActiveResidents();
-          for (const a of active) {
-            if (!mapped.some((m) => m.residentId === a.id)) {
-              mapped.push({
-                residentId: a.id,
-                name: a.name,
-                unit: a.unit,
-                energyCurrent: "",
-                waterCurrent: "",
-                adjustment: "0",
-                energyPrevious: 0,
-                waterPrevious: 0,
-              });
-            }
+        const active = await listActiveResidents();
+        for (const a of active) {
+          if (!mapped.some((m) => m.residentId === a.id)) {
+            mapped.push({
+              residentId: a.id,
+              name: a.name,
+              unit: a.unit,
+              energyCurrent: "",
+              waterCurrent: "",
+              adjustment: "0",
+              energyPrevious: 0,
+              waterPrevious: 0,
+            });
           }
         }
         if (cancelled) return;
@@ -246,16 +246,21 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
     setRows((rs) => rs.map((r) => (r.residentId === id ? { ...r, ...patch } : r)));
   }
 
-  async function onSave() {
+  async function onSave(requiredResidentId?: string) {
     setFormError(null);
     setSaveErrorModal(null);
     setInfo(null);
     const my = validateMonthYear(month, year);
+    const rowsToSave = rows.filter((r) =>
+      r.residentId === requiredResidentId ||
+      r.energyCurrent.trim() ||
+      r.waterCurrent.trim(),
+    );
     const re = validateReadings({
       energyBillReais: bill,
       wellCurrent,
       wellPrevious,
-      residents: rows.filter((r) => r.energyCurrent.trim() || r.waterCurrent.trim()).map((r) => ({
+      residents: rowsToSave.map((r) => ({
         id: r.residentId,
         energyCurrent: r.energyCurrent,
         waterCurrent: r.waterCurrent,
@@ -285,7 +290,7 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
         month,
         energyBillCents: reaisToCents(billN),
         wellCurrent: wellN,
-        residents: rows.filter((r) => r.energyCurrent.trim() || r.waterCurrent.trim()).map((r) => ({
+        residents: rowsToSave.map((r) => ({
           residentId: r.residentId,
           energyCurrent: parseNumber(r.energyCurrent)!,
           waterCurrent: parseNumber(r.waterCurrent)!,
@@ -301,6 +306,29 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
       setFormError(message);
       setSaveErrorModal(message);
       return false;
+    }
+  }
+
+  function openMeasurementModal() {
+    const firstIncomplete = rows.findIndex(
+      (row) => !row.energyCurrent.trim() || !row.waterCurrent.trim(),
+    );
+    setMeasurementIndex(firstIncomplete >= 0 ? firstIncomplete : 0);
+    setMeasurementModalOpen(true);
+  }
+
+  async function goToNextMeasurement() {
+    const current = rows[measurementIndex];
+    if (!current) return;
+    setSavingMeasurement(true);
+    const saved = await onSave(current.residentId);
+    setSavingMeasurement(false);
+    if (!saved) return;
+
+    if (measurementIndex < rows.length - 1) {
+      setMeasurementIndex((index) => index + 1);
+    } else {
+      setMeasurementModalOpen(false);
     }
   }
 
@@ -404,6 +432,39 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
           <StatusBadge status={status} />
         </p>
       ) : null}
+      <div className="row-actions launch-controls">
+        {status !== "cancelled" && status !== "closed" ? (
+          <>
+            <button className="btn primary" type="button" disabled={locked} onClick={openMeasurementModal}>
+              Enviar Medições
+            </button>
+            <button className="btn ghost" type="button" onClick={() => void onSave()}>
+              Salvar lançamento
+            </button>
+            <button className="btn ghost" type="button" disabled={locked} onClick={() => setConfirm("clear")}>
+              Limpar formulário
+            </button>
+            <button className="btn ghost" type="button" onClick={() => setConfirm("close")}>
+              Fechar competência
+            </button>
+            {savedId ? (
+              <button className="btn danger" type="button" onClick={() => setConfirm("cancel")}>
+                Cancelar competência
+              </button>
+            ) : null}
+          </>
+        ) : null}
+        {status === "closed" ? (
+          <>
+            <button className="btn ghost" type="button" onClick={() => setConfirm("reopen")}>
+              Reabrir competência
+            </button>
+            <button className="btn danger" type="button" onClick={() => setConfirm("cancel")}>
+              Cancelar competência
+            </button>
+          </>
+        ) : null}
+      </div>
       {formError ? <div className="alert">{formError}</div> : null}
       {info ? <div className="alert">{info}</div> : null}
       {calc?.errors.map((e) => (
@@ -489,104 +550,37 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
         ) : null}
       </div>
 
-      {rows.map((row) => {
-        const result = calc?.residents.find((r) => r.residentId === row.residentId);
-        const showResidentCalculations = canShowResidentCalculations({
-          bill,
-          wellCurrent,
-          energyCurrent: row.energyCurrent,
-          waterCurrent: row.waterCurrent,
-          adjustment: row.adjustment,
-        });
-        return (
-          <div className="resident-card" key={row.residentId}>
-            <h3>
-              {row.name}{" "}
-              <span className="muted">{row.unit}</span>
-            </h3>
-            <div className="resident-grid">
-              <label className="field">
-                Energia atual
-                <input
-                  inputMode="decimal"
-                  disabled={locked}
-                  value={row.energyCurrent}
-                  onChange={(e) =>
-                    updateRow(row.residentId, { energyCurrent: e.target.value })
-                  }
-                />
-                <FieldError message={errors[`energy-${row.residentId}`]} />
-              </label>
-              <label className="field">
-                Água atual
-                <input
-                  inputMode="decimal"
-                  disabled={locked}
-                  value={row.waterCurrent}
-                  onChange={(e) =>
-                    updateRow(row.residentId, { waterCurrent: e.target.value })
-                  }
-                />
-                <FieldError message={errors[`water-${row.residentId}`]} />
-              </label>
-              <label className="field">
-                Ajuste (R$)
-                <input
-                  inputMode="decimal"
-                  disabled={locked}
-                  value={row.adjustment}
-                  onChange={(e) =>
-                    updateRow(row.residentId, { adjustment: e.target.value })
-                  }
-                />
-                <FieldError message={errors[`adj-${row.residentId}`]} />
-              </label>
-              <div className="field">
-                <AutoLabel>Energia anterior</AutoLabel>
-                <div className="readonly">{formatReading(row.energyPrevious)}</div>
-              </div>
-              <div className="field">
-                <AutoLabel>Água anterior</AutoLabel>
-                <div className="readonly">{formatReading(row.waterPrevious)}</div>
-              </div>
-              {showResidentCalculations ? (
-                <>
-                  <div className="field">
-                    <AutoLabel>Consumo energia</AutoLabel>
-                    <div className="readonly">
-                      {formatReading(result?.energyConsumption)}
-                    </div>
-                  </div>
-                  <div className="field">
-                    <AutoLabel>Custo energia</AutoLabel>
-                    <div className="readonly">
-                      {formatMoneyCents(result?.energyCostCents ?? null)}
-                    </div>
-                  </div>
-                  <div className="field">
-                    <AutoLabel>Consumo água</AutoLabel>
-                    <div className="readonly">
-                      {formatReading(result?.waterConsumption)}
-                    </div>
-                  </div>
-                  <div className="field">
-                    <AutoLabel>Custo água</AutoLabel>
-                    <div className="readonly">
-                      {formatMoneyCents(result?.waterCostCents ?? null)}
-                    </div>
-                  </div>
-                  <div className="field">
-                    <AutoLabel>Total</AutoLabel>
-                    <div className="readonly">
-                      {formatMoneyCents(result?.totalCents ?? null)}
-                    </div>
-                  </div>
-                </>
-              ) : null}
-            </div>
-          </div>
-        );
-      })}
+      <div className="card table-card">
+        <h3>Relatório de lançamentos</h3>
+        <div className="table-wrap">
+          <table className="data">
+            <thead>
+              <tr>
+                <th>Morador</th>
+                <th>Unidade</th>
+                <th>Energia atual</th>
+                <th>Água atual</th>
+                <th>Ajuste</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.residentId}>
+                  <td>{row.name}</td>
+                  <td>{row.unit}</td>
+                  <td>{row.energyCurrent.trim() || "—"}</td>
+                  <td>{row.waterCurrent.trim() || "—"}</td>
+                  <td>{row.adjustment.trim() || "0"}</td>
+                  <td>
+                    {row.energyCurrent.trim() && row.waterCurrent.trim() ? "Lançado" : "Pendente"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
       {calc ? (
         <div className="card">
@@ -624,37 +618,6 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
         </div>
       ) : null}
 
-      <div className="row-actions">
-        {status !== "cancelled" && status !== "closed" ? (
-          <>
-            <button className="btn primary" type="button" onClick={() => void onSave()}>
-              Salvar lançamento
-            </button>
-            <button className="btn ghost" type="button" onClick={() => setConfirm("clear")}>
-              Limpar formulário
-            </button>
-            <button className="btn ghost" type="button" onClick={() => setConfirm("close")}>
-              Fechar competência
-            </button>
-            {savedId ? (
-              <button className="btn danger" type="button" onClick={() => setConfirm("cancel")}>
-                Cancelar competência
-              </button>
-            ) : null}
-          </>
-        ) : null}
-        {status === "closed" ? (
-          <>
-            <button className="btn ghost" type="button" onClick={() => setConfirm("reopen")}>
-              Reabrir competência
-            </button>
-            <button className="btn danger" type="button" onClick={() => setConfirm("cancel")}>
-              Cancelar competência
-            </button>
-          </>
-        ) : null}
-      </div>
-
       {confirm === "close" ? (
         <ConfirmBar
           title="Fechar competência?"
@@ -677,6 +640,60 @@ export function LancamentoScreen({ competencyId }: { competencyId?: string }) {
           </div>
         </div>
       ) : null}
+      {measurementModalOpen && rows[measurementIndex] ? (() => {
+        const row = rows[measurementIndex];
+        return (
+          <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="measurement-title">
+            <div className="modal measurement-modal">
+              <p className="muted">Morador {measurementIndex + 1} de {rows.length}</p>
+              <h2 id="measurement-title">{row.name} <span className="muted">{row.unit}</span></h2>
+              <div className="resident-grid">
+                <label className="field">
+                  Energia atual (Anterior: {formatReading(row.energyPrevious)})
+                  <input
+                    inputMode="decimal"
+                    disabled={savingMeasurement}
+                    value={row.energyCurrent}
+                    onChange={(e) => updateRow(row.residentId, { energyCurrent: e.target.value })}
+                  />
+                  <FieldError message={errors[`energy-${row.residentId}`]} />
+                </label>
+                <label className="field">
+                  Água atual (Anterior: {formatReading(row.waterPrevious)})
+                  <input
+                    inputMode="decimal"
+                    disabled={savingMeasurement}
+                    value={row.waterCurrent}
+                    onChange={(e) => updateRow(row.residentId, { waterCurrent: e.target.value })}
+                  />
+                  <FieldError message={errors[`water-${row.residentId}`]} />
+                </label>
+                <label className="field">
+                  Ajuste (R$)
+                  <input
+                    inputMode="decimal"
+                    disabled={savingMeasurement}
+                    value={row.adjustment}
+                    onChange={(e) => updateRow(row.residentId, { adjustment: e.target.value })}
+                  />
+                  <FieldError message={errors[`adj-${row.residentId}`]} />
+                </label>
+              </div>
+              <div className="row-actions">
+                <button className="btn ghost" type="button" disabled={savingMeasurement} onClick={() => setMeasurementModalOpen(false)}>
+                  Fechar
+                </button>
+                <button className="btn ghost" type="button" disabled={measurementIndex === 0 || savingMeasurement} onClick={() => setMeasurementIndex((index) => index - 1)}>
+                  Anterior
+                </button>
+                <button className="btn primary" type="button" disabled={savingMeasurement} onClick={() => void goToNextMeasurement()}>
+                  {savingMeasurement ? "Salvando…" : measurementIndex === rows.length - 1 ? "Salvar e concluir" : "Salvar e próximo"}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })() : null}
       {confirm === "reopen" ? (
         <ConfirmBar
           title="Reabrir competência?"

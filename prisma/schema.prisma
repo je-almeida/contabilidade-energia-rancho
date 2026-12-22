@@ -39,7 +39,6 @@ model Competency {
   wellReading        WellReading?
   snapshot           CompetencySnapshot?
 
-  @@unique([year, month])
 }
 
 model Reading {

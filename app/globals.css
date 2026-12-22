@@ -513,12 +513,28 @@ textarea:disabled {
   z-index: 50;
 }
 
+.modal-backdrop[role="alertdialog"] {
+  z-index: 60;
+}
+
 .modal {
   background: white;
   border-radius: 16px;
   padding: 18px;
   max-width: 420px;
   width: 100%;
+}
+
+.launch-controls {
+  margin: 12px 0 20px;
+}
+
+.table-card {
+  margin-bottom: 16px;
+}
+
+.measurement-modal {
+  max-width: 540px;
 }
 
 .table-wrap {

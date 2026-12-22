@@ -35,11 +35,18 @@ export function HistoryScreen() {
       listCompetencies(),
       listResidents(),
     ]);
-    setCompetencies(items);
+    const visibleItems = items.filter((item) => item.status !== "cancelled");
+    setCompetencies(visibleItems);
     setResidents(new Map(residentList.map((r) => [r.id, r])));
-    if (items[0]) {
-      setSelectedId(items[0].id);
-      await loadCompetency(items[0].id);
+    if (visibleItems[0]) {
+      setSelectedId(visibleItems[0].id);
+      await loadCompetency(visibleItems[0].id);
+    } else {
+      setSelectedId(null);
+      setSelectedCompetency(null);
+      setSnapshot(null);
+      setReadings([]);
+      setWell(null);
     }
   }, [loadCompetency]);
 
@@ -142,7 +149,7 @@ export function HistoryScreen() {
             <div className="stat"><span>Total geral</span><strong>{formatMoneyCents(snapshot.grandTotalCents ?? null)}</strong></div>
           </div>
 
-          <div className="row-actions">
+          <div className="row-actions my-5">
             <button type="button" className="btn primary" onClick={handleExportPdf}>Exportar PDF</button>
             {selectedCompetency.status === "open" ? (
               <button type="button" className="btn primary" onClick={() => void handleClose(selectedCompetency.id)}>Fechar competência</button>
