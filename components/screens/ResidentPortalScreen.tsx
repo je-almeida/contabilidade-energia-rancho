@@ -11,7 +11,7 @@ type PortalView = Awaited<ReturnType<typeof residentPeriodView>>;
 
 export function ResidentPortalScreen() {
   const [residentId, setResidentId] = useState<string | null>(null);
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  const [isSystemAdmin, setIsSystemAdmin] = useState<boolean | null>(null);
   const [isActive, setIsActive] = useState<boolean | null>(null);
   const [residentName, setResidentName] = useState("");
   const [loading, setLoading] = useState(true);
@@ -22,7 +22,7 @@ export function ResidentPortalScreen() {
     void currentUser().then((user) => {
       if (active) {
         setResidentId(user.id);
-        setIsAdmin(user.isAdmin);
+        setIsSystemAdmin(user.isSystemAdmin);
         setIsActive(user.status === "active");
         setResidentName(`${user.name} · ${user.username}`);
       }
@@ -41,11 +41,11 @@ export function ResidentPortalScreen() {
         <span className="muted">Rancho conectado</span>
         <strong>{loading ? "Carregando…" : residentName}</strong>
       </div>
-      {isAdmin === true ? (
+      {isSystemAdmin === true ? (
         <div className="card">
           <p className="muted">O usuário administrador não possui uma residência para lançar medições.</p>
         </div>
-      ) : residentId && isAdmin === false && isActive === true ? (
+      ) : residentId && isSystemAdmin === false && isActive === true ? (
         <ResidentAccount key={residentId} residentId={residentId} />
       ) : isActive === false ? (
         <div className="card">

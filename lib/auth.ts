@@ -11,7 +11,14 @@ const COOKIE = "energia_session";
 const SESSION_DAYS = 9999999;
 const secret = () => process.env.AUTH_SECRET || "dev-secret-change-me";
 
-export type AuthUser = { id: string; name: string; username: string; isAdmin: boolean; status: "active" };
+export type AuthUser = {
+  id: string;
+  name: string;
+  username: string;
+  isAdmin: boolean;
+  isSystemAdmin: boolean;
+  status: "active";
+};
 
 export function hashPassword(password: string): string {
   if (password.length < 6) throw new Error("A senha deve ter pelo menos 6 caracteres.");
@@ -73,7 +80,14 @@ export async function login(username: string, password: string): Promise<boolean
     cookieStore.delete(COOKIE);
     return false;
   }
-  cookieStore.set(COOKIE, encode({ id: resident.id, name: resident.name, username: resident.username || normalized, isAdmin: Boolean(resident.isAdmin), status: "active" }), {
+  cookieStore.set(COOKIE, encode({
+    id: resident.id,
+    name: resident.name,
+    username: resident.username || normalized,
+    isAdmin: Boolean(resident.isAdmin),
+    isSystemAdmin: resident.id === "admin",
+    status: "active",
+  }), {
     httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: SESSION_DAYS * 86400, path: "/",
   });
   return true;
@@ -103,6 +117,7 @@ export async function auth(): Promise<AuthUser | null> {
     name: resident.name,
     username: resident.username || session.username,
     isAdmin: Boolean(resident.isAdmin),
+    isSystemAdmin: resident.id === "admin",
     status: "active",
   };
 }

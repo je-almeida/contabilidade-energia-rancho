@@ -51,18 +51,19 @@ export async function executeAction(name: keyof ActionMap, args: unknown[]) {
     ]);
     const actor: AuthUser = await (adminOperations.has(name) ? requireAdmin() : requireAuth());
 
-    if (!actor.isAdmin) {
-      if (name === "residentPeriodView" || name === "submitResidentReading") {
-        const requestedResidentId = name === "residentPeriodView" ? args[0] : (args[0] as { residentId?: string })?.residentId;
-        if (requestedResidentId !== actor.id) throw new Error("Você só pode acessar os dados do seu rancho.");
+    const residentOperation = name === "residentPeriodView" || name === "submitResidentReading";
+    if (residentOperation) {
+      if (actor.isSystemAdmin) {
+        throw new Error("O usuário administrador não possui uma residência para lançar medições.");
       }
-      if (!["residentPeriodView", "submitResidentReading"].includes(name)) {
-        throw new Error("Esta funcionalidade está disponível apenas para administradores.");
+      const requestedResidentId = name === "residentPeriodView"
+        ? args[0]
+        : (args[0] as { residentId?: string })?.residentId;
+      if (requestedResidentId !== actor.id) {
+        throw new Error("Você só pode acessar os dados do seu rancho.");
       }
-    }
-
-    if (actor.isAdmin && (name === "residentPeriodView" || name === "submitResidentReading")) {
-      throw new Error("O usuário administrador não possui uma residência para lançar medições.");
+    } else if (!actor.isAdmin) {
+      throw new Error("Esta funcionalidade está disponível apenas para administradores.");
     }
 
     if (name === "resetResidentPassword") args = [args[0], hashPassword(String(args[1] ?? ""))];
